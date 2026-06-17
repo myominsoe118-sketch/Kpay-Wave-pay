@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kpay & Wave Pay POS System</title>
+    <style>
+        * { box-sizing: border-box; font-family: Arial, sans-serif; }
+        body { background-color: #f4f6f9; margin: 0; padding: 20px; }
+        .container { max-width: 1200px; margin: 0 auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        h2 { text-align: center; color: #333; }
+        
+        /* Form Style */
+        .form-group { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px; margin-bottom: 20px; }
+        label { font-weight: bold; display: block; margin-bottom: 5px; font-size: 14px; }
+        input, select { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 4px; font-size: 14px; }
+        
+        /* Buttons */
+        .btn-container { display: flex; gap: 10px; margin-bottom: 20px; }
+        button { flex: 1; padding: 12px; border: none; border-radius: 4px; font-size: 16px; cursor: pointer; font-weight: bold; text-align: center;}
+        .btn-add { background-color: #28a745; color: white; }
+        .btn-download { background-color: #007bff; color: white; }
+        button:hover { opacity: 0.9; }
+
+        /* Summary Dashboard */
+        .dashboard { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 25px; }
+        .card { padding: 15px; border-radius: 6px; text-align: center; color: white; font-weight: bold; }
+        .kpay-card { background-color: #004B87; } 
+        .wave-card { background-color: #F15A24; } 
+        .advance-card { background-color: #6c757d; } 
+
+        /* Table Style */
+        .table-responsive { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { border: 1px solid #ddd; padding: 12px; text-align: left; font-size: 13px; }
+        th { background-color: #f2f2f2; font-weight: bold; }
+        .balance-col { background-color: #f9f9f9; font-weight: bold; }
+        .btn-delete { background-color: #dc3545; color: white; padding: 5px 10px; border: none; border-radius: 3px; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Kpay & Wave Pay POS စနစ် (လက်ကျန်ငွေစာရင်းပါဝင်သည်)</h2>
+    
+    <div class="dashboard">
+        <div class="card kpay-card">Kpay လက်ရှိလက်ကျန်<br><span id="kpay-total">0</span> ကျပ်</div>
+        <div class="card wave-card">Wave Pay လက်ရှိလက်ကျန်<br><span id="wave-total">0</span> ကျပ်</div>
+        <div class="card advance-card">စုစုပေါင်း စိုက်ထုတ်ငွေ<br><span id="advance-total">0</span> ကျပ်</div>
+    </div>
+
+    <div class="form-group">
+        <div>
+            <label>အမျိုးအစား</label>
+            <select id="type">
+                <option value="Kpay ငွေသွင်း">Kpay ငွေသွင်း (ကိုယ်ကဖြည့်ပေးရ)</option>
+                <option value="Kpay ငွေထုတ်">Kpay ငွေထုတ်</option>
+                <option value="Wave ငွေသွင်း">Wave ငွေသွင်း (ကိုယ်ကဖြည့်ပေးရ)</option>
+                <option value="Wave ငွေထုတ်">Wave ငွေထုတ်</option>
+                <option value="စိုက်ထားငွေ">စိုက်ထားငွေ</option>
+            </select>
+        </div>
+        <div>
+            <label>ပမာဏ (ကျပ်)</label>
+            <input type="number" id="amount" placeholder="ဥပမာ - 50000">
+        </div>
+        <div>
+            <label>ကိုယ်ကပေးလိုက်ရတဲ့ ဝန်ဆောင်ခ (ကျပ်)</label>
+            <input type="number" id="fee" placeholder="မရှိရင် 0 ထားပါ" value="0">
+        </div>
+        <div>
+            <label>မှတ်ချက်</label>
+            <input type="text" id="note" placeholder="နာမည် သို့ ဖုန်းနံပါတ်">
+        </div>
+    </div>
+
+    <div class="btn-container">
+        <button class="btn-add" onclick="addData()">စာရင်းသွင်းမည်</button>
+        <button class="btn-download" onclick="downloadCSV()">CSV (Excel) ဒေါင်းလုဒ်ဆွဲမည်</button>
+    </div>
+
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th>ရက်စွဲ/အချိန်</th>
+                    <th>အမျိုးအစား</th>
+                    <th>ပမာဏ (ကျပ်)</th>
+                    <th>ဝန်ဆောင်ခ (ကျပ်)</th>
+                    <th>မှတ်ချက်</th>
+                    <th style="color: #004B87;">Kpay လက်ကျန်</th>
+                    <th style="color: #F15A24;">Wave လက်ကျန်</th>
+                    <th style="color: #6c757d;">စိုက်ထုတ်ငွေ</th>
+                    <th>လုပ်ဆောင်ချက်</th>
+                </tr>
+            </thead>
+            <tbody id="table-body">
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    let posData = JSON.parse(localStorage.getItem('posData')) || [];
+
+    updateUI();
+
+    function addData() {
+        const typeSelect = document.getElementById('type');
+        const typeText = typeSelect.options[typeSelect.selectedIndex].text;
+        const amount = parseFloat(document.getElementById('amount').value) || 0;
+        const fee = parseFloat(document.getElementById('fee').value) || 0;
+        const note = document.getElementById('note').value || "-";
+        
+        if(amount <= 0) {
+            alert("ကျေးဇူးပြု၍ ပမာဏ မှန်ကန်စွာရိုက်ထည့်ပါ။");
+            return;
+        }
+
+        const dateTime = new Date().toLocaleString();
+
+        const entry = { dateTime, type: typeText, amount, fee, note };
+        posData.push(entry);
+        
+        localStorage.setItem('posData', JSON.stringify(posData));
+
+        document.getElementById('amount').value = '';
+        document.getElementById('fee').value = '0';
+        document.getElementById('note').value = '';
+
+        updateUI();
+    }
+
+    function deleteData(index) {
+        if(confirm("ဒီစာရင်းကို ဖျက်မှာ သေချာပါသလား?")) {
+            posData.splice(index, 1);
+            localStorage.setItem('posData', JSON.stringify(posData));
+            updateUI();
+        }
+    }
+
+    function updateUI() {
+        const tbody = document.getElementById('table-body');
+        tbody.innerHTML = '';
+
+        let kpayTotal = 0;
+        let waveTotal = 0;
+        let advanceTotal = 0;
+
+        posData.forEach((item, index) => {
+            // စာသားတိုက်စစ်မှုများကို မြန်မာစာဖြင့် အမှန်ပြင်ထားသည်
+            if(item.type.includes("Kpay ငွေသွင်း")) {
+                kpayTotal += item.amount;
+                kpayTotal -= item.fee;
+            }
+            if(item.type.includes("Kpay ငွေထုတ်")) {
+                kpayTotal -= item.amount;
+                kpayTotal -= item.fee; // ဝန်ဆောင်ခရှိလျှင် ထပ်နှုတ်ရန်
+            }
+            if(item.type.includes("Wave ငွေသွင်း")) {
+                waveTotal += item.amount;
+                waveTotal -= item.fee;
+            }
+            if(item.type.includes("Wave ငွေထုတ်")) {
+                waveTotal -= item.amount;
+                waveTotal -= item.fee; // ဝန်ဆောင်ခရှိလျှင် ထပ်နှုတ်ရန်
+            }
+            if(item.type.includes("စိုက်ထားငွေ")) {
+                advanceTotal += item.amount;
+            }
+
+            // လက်ရှိအချိန် လက်ကျန်ကို array ထဲ ခေတ္တမှတ်ထားမည်
+            item.currentKpay = kpayTotal;
+            item.currentWave = waveTotal;
+            item.currentAdvance = advanceTotal;
+
+            const row = `<tr>
+                <td>${item.dateTime}</td>
+                <td>${item.type}</td>
+                <td>${item.amount.toLocaleString()}</td>
+                <td>${item.fee.toLocaleString()}</td>
+                <td>${item.note}</td>
+                <td class="balance-col" style="color: #004B87;">${kpayTotal.toLocaleString()}</td>
+                <td class="balance-col" style="color: #F15A24;">${waveTotal.toLocaleString()}</td>
+                <td class="balance-col" style="color: #6c757d;">${advanceTotal.toLocaleString()}</td>
+                <td><button class="btn-delete" onclick="deleteData(${index})">ဖျက်ရန်</button></td>
+            </tr>`;
+            tbody.innerHTML += row;
+        });
+
+        document.getElementById('kpay-total').innerText = kpayTotal.toLocaleString();
+        document.getElementById('wave-total').innerText = waveTotal.toLocaleString();
+        document.getElementById('advance-total').innerText = advanceTotal.toLocaleString();
+    }
+
+    function downloadCSV() {
+        if(posData.length === 0) {
+            alert("ဒေါင်းလုဒ်ဆွဲရန် စာရင်းမရှိသေးပါ။");
+            return;
+        }
+
+        let csvContent = "\uFEFF"; 
+        csvContent += "ရက်စွဲ/အချိန်,အမျိုးအစား,ပမာဏ,ဝန်ဆောင်ခ,မှတ်ချက်,Kpayလက်ကျန်,Waveလက်ကျန်,စိုက်ထုတ်ငွေ\n";
+
+        posData.forEach(item => {
+            let row = `"${item.dateTime}","${item.type}","${item.amount}","${item.fee}","${item.note}","${item.currentKpay}","${item.currentWave}","${item.currentAdvance}"`;
+            csvContent += row + "\n";
+        });
+
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.setAttribute("href", url);
+        link.setAttribute("download", `POS_Report_with_Balance_${new Date().toLocaleDateString()}.csv`);
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    }
+</script>
+
+</body>
+</html>
